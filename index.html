@@ -2331,6 +2331,7 @@
             repoUrl: repo.html_url || ('https://github.com/' + AUTHORS.maxim.github + '/' + repo.name),
             image: finalImg,
             fallbackImage: embeddedMatch ? embeddedMatch.image : ogFallback,
+            hasCustomImage: Boolean((cover && String(cover).indexOf('opengraph.githubassets.com') === -1) || (embeddedMatch && embeddedMatch.image)),
             author: AUTHORS.maxim,
             pushedAt: repo.pushed_at ? Date.parse(repo.pushed_at) : 0
           };
@@ -2366,6 +2367,7 @@
             repoUrl: repo.html_url || ('https://github.com/' + AUTHORS.vlad.github + '/' + repo.name),
             image: cover || ogFallback,
             fallbackImage: ogFallback,
+            hasCustomImage: Boolean(cover && String(cover).indexOf('opengraph.githubassets.com') === -1),
             author: AUTHORS.vlad,
             pushedAt: repo.pushed_at ? Date.parse(repo.pushed_at) : 0
           };
@@ -2386,11 +2388,32 @@
       const counterEl = document.getElementById('project-counter');
       const authorFilterEl = document.getElementById('projects-author-filter');
 
-      function getFilteredSlides() {
-        if (activeAuthorFilter === 'all') return allProjectSlides;
-        return allProjectSlides.filter(function (p) {
-          return p.author && p.author.id === activeAuthorFilter;
+      function hasRealCoverImage(p) {
+        if (!p || !p.image) return false;
+        if (p.hasCustomImage === false) return false;
+        const src = String(p.image).trim();
+        if (!src) return false;
+        if (src.indexOf('opengraph.githubassets.com') !== -1) return false;
+        return true;
+      }
+
+      function sortProjectsWithImagesFirst(list) {
+        const withImg = [];
+        const withoutImg = [];
+        list.forEach(function (p) {
+          if (hasRealCoverImage(p)) withImg.push(p);
+          else withoutImg.push(p);
         });
+        return withImg.concat(withoutImg);
+      }
+
+      function getFilteredSlides() {
+        const base = activeAuthorFilter === 'all'
+          ? allProjectSlides
+          : allProjectSlides.filter(function (p) {
+              return p.author && p.author.id === activeAuthorFilter;
+            });
+        return sortProjectsWithImagesFirst(base);
       }
 
       function renderSingleProjectCard(p, globalIdx) {
@@ -2761,19 +2784,25 @@
       (async function hydrateGitHubProjects() {
         try {
           const results = await Promise.all([buildMaximSlides(), buildVladSlides()]);
-          const maximList = results[0].slides.slice().sort(function (a, b) {
+          const sortByDateDesc = function (a, b) {
             return (b.pushedAt || 0) - (a.pushedAt || 0);
-          });
-          const vladList = results[1].slides.slice().sort(function (a, b) {
-            return (b.pushedAt || 0) - (a.pushedAt || 0);
-          });
+          };
+          const maximWithImg = results[0].slides.filter(hasRealCoverImage).sort(sortByDateDesc);
+          const maximNoImg = results[0].slides.filter(function (p) { return !hasRealCoverImage(p); }).sort(sortByDateDesc);
+          const vladWithImg = results[1].slides.filter(hasRealCoverImage).sort(sortByDateDesc);
+          const vladNoImg = results[1].slides.filter(function (p) { return !hasRealCoverImage(p); }).sort(sortByDateDesc);
 
-          // Показываем все проекты обоих разработчиков без обрезки, чередуя их во вкладке «Все»
+          // Сначала чередуем проекты с картинками, затем в самом конце — проекты без картинки
           const combined = [];
-          const maxLen = Math.max(maximList.length, vladList.length);
-          for (let i = 0; i < maxLen; i++) {
-            if (maximList[i]) combined.push(maximList[i]);
-            if (vladList[i]) combined.push(vladList[i]);
+          const maxWithLen = Math.max(maximWithImg.length, vladWithImg.length);
+          for (let i = 0; i < maxWithLen; i++) {
+            if (maximWithImg[i]) combined.push(maximWithImg[i]);
+            if (vladWithImg[i]) combined.push(vladWithImg[i]);
+          }
+          const maxNoLen = Math.max(maximNoImg.length, vladNoImg.length);
+          for (let i = 0; i < maxNoLen; i++) {
+            if (maximNoImg[i]) combined.push(maximNoImg[i]);
+            if (vladNoImg[i]) combined.push(vladNoImg[i]);
           }
 
           if (combined.length) {
