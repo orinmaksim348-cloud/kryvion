@@ -1452,11 +1452,23 @@
         // пример: 'MODUL': { cover: 'cover.png' }
         'PulseFlow-AI': {
           liveUrl: 'https://pulseflow-ai-j03v.onrender.com/'
+        },
+        'KRYVION-AI-Homework-Studio': {
+          liveUrl: 'https://kryvion-ai-homework-studio.onrender.com/'
         }
       };
 
       // Резервный список репозиториев Владислава при недоступности GitHub API
       const FALLBACK_REPOS = [
+        {
+          name: 'KRYVION-AI-Homework-Studio',
+          default_branch: 'main',
+          html_url: 'https://github.com/WaterLilyBurdock/KRYVION-AI-Homework-Studio',
+          homepage: 'https://kryvion-ai-homework-studio.onrender.com/',
+          has_pages: false,
+          description: 'Веб-платформа и Android APK для автоматизации домашних заданий Top Academy Journal с AI-решением и генерацией ГОСТ-отчётов .docx.',
+          language: 'Python'
+        },
         {
           name: 'MODUL',
           default_branch: 'main',
